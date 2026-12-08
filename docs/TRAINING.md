@@ -11,9 +11,10 @@ python -m pip install -r requirements.txt
 ## 1. Train the tokenizer
 
 The default loader streams the Hugging Face `PleIAs/common_corpus` train split.
-By default, it retains Portuguese, English, Spanish, and French records with an
-explicit allowlisted license. Unknown licenses and unknown language labels are
-skipped. Review the dataset card and metadata before broadening this policy.
+It keeps all languages by default and requires an explicitly allowlisted license.
+Unknown licenses are skipped. You can pass a language allowlist to
+`iter_texts(..., languages=(...))` when building a narrower dataset. Review the
+dataset card and per-document metadata before broadening the license policy.
 
 ```bash
 python -m scripts.train_tokenizer --vocab-size 32000 --max-documents 50000
