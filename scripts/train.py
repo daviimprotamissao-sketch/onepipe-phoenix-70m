@@ -152,7 +152,7 @@ def main():
             try:
                 batch = next(batches).to(device)
             except StopIteration:
-                print("Dataset stream ended before max_steps.")
+                print(json.dumps({"dataset_exhausted": True, "completed_steps": final_step}))
                 save_checkpoint(f"{args.output_dir}/phoenix-final.pt", model, optimizer,
                                 final_step, config, training_metadata)
                 return
@@ -175,6 +175,7 @@ def main():
 
     save_checkpoint(f"{args.output_dir}/phoenix-final.pt", model, optimizer,
                     final_step, config, training_metadata)
+    print(json.dumps({"training_complete": True, "final_step": final_step}))
 
 
 if __name__ == "__main__":
