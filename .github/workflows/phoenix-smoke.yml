@@ -51,7 +51,9 @@ jobs:
       - name: Prepare offline training sample
         run: |
           mkdir -p artifacts
-          printf '%s\n' 'Newtonian mechanics describes motion using force, mass, and acceleration. The net force is equal to mass times acceleration.' 'Water is composed of hydrogen and oxygen. Its chemical formula is H2O.' 'A multilingual language model learns statistical patterns from text and must be evaluated on held-out examples.' > artifacts/smoke-training.txt
+          for i in $(seq 1 20); do
+            printf '%s\n' 'Newtonian mechanics describes motion using force, mass, and acceleration. The net force is equal to mass times acceleration.' 'Water is composed of hydrogen and oxygen. Its chemical formula is H2O.' 'A multilingual language model learns statistical patterns from text and must be evaluated on held-out examples.' >> artifacts/smoke-training.txt
+          done
       - name: Run two-step CPU training smoke test
         run: |
           python -m scripts.train --tokenizer artifacts/tokenizer.json --max-steps 2 --batch-size 1 --seq-len 64 --source mixed --mix-weights common_corpus=0.5,smollm=0.5 --config config/phoenix-70m.json --text-file artifacts/smoke-training.txt --save-every 1000 --output-dir smoke-checkpoints
