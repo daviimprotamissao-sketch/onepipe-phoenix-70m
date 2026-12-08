@@ -11,10 +11,12 @@ python -m pip install -r requirements.txt
 ## 1. Train the tokenizer
 
 The default loader streams the Hugging Face `PleIAs/common_corpus` train split.
-It keeps all languages by default and requires an explicitly allowlisted license.
-Unknown licenses are skipped. You can pass a language allowlist to
-`iter_texts(..., languages=(...))` when building a narrower dataset. Review the
-dataset card and per-document metadata before broadening the license policy.
+It keeps all languages by default and applies a conservative license allowlist:
+public domain, CC0, CC BY (without SA/NC/ND), MIT, and Apache 2.0. Unknown
+licenses and share-alike / non-commercial / no-derivatives variants are skipped.
+You can pass a language allowlist to
+`iter_texts(..., languages=(...))` when building a narrower dataset. Review
+the dataset card and per-document metadata before broadening the license policy.
 
 ```bash
 python -m scripts.train_tokenizer --vocab-size 32000 --max-documents 50000
