@@ -45,6 +45,45 @@ python -m scripts.train --tokenizer artifacts/tokenizer.json --config config/nob
 
 With max-steps set to 0, training continues until all selected streaming datasets are exhausted. It may take a very long time. This is not a promise of frontier-level results on arbitrary hardware. Training duration, tokens processed, loss curves, and hardware must be recorded.
 
+
+## Reliable continuation and validation
+
+The trainer now records the number of consumed DataLoader batches, optimizer/scaler state, and RNG states. When resuming, it deterministically reconstructs the stream and skips the already-consumed batches. This avoids restarting at the beginning of the corpus, provided the upstream streaming datasets preserve their ordering and the source, seed, batch size, sequence length, mixture, and document limit remain unchanged. Legacy checkpoints created before this change do not contain an exact cursor; their position is estimated from optimizer steps, so that first migration resume is best-effort rather than guaranteed bit-for-bit.
+
+For a held-out validation set, create a UTF-8 text file with one document per line that is **not included in training**, then pass `--validation-text-file`. The trainer reports validation loss at the configured interval. Do not use training documents as validation data.
+
+Example continuation of the existing 70M experiment (the target step count is total steps, not additional steps):
+
+```bash
+python -m scripts.train \
+  --tokenizer /content/drive/MyDrive/Noblim/tokenizer.json \
+  --config config/phoenix-70m.json \
+  --source mixed \
+  --mix-weights common_corpus=0.7,smollm=0.3 \
+  --max-documents 20000 \
+  --max-steps 1500 \
+  --batch-size 1 \
+  --seq-len 512 \
+  --gradient-accumulation-steps 8 \
+  --learning-rate 0.0001 \
+  --min-learning-rate 0.00001 \
+  --warmup-steps 50 \
+  --eval-every 100 \
+  --eval-batches 20 \
+  --save-every 100 \
+  --dtype fp16 \
+  --resume /content/drive/MyDrive/Noblim/checkpoints/phoenix-final.pt \
+  --output-dir /content/drive/MyDrive/Noblim/checkpoints
+```
+
+This command is a controlled continuation experiment, **not** a frontier-scale training recipe. It omits validation until a genuinely held-out multilingual validation file is prepared; add `--validation-text-file /path/to/heldout.txt` when one is available. For a fair validation metric, keep the validation corpus fixed across runs.
+
+## Scaling honestly
+
+The existing 1.35B, 2.7B, and 6.7B JSON files describe model shapes only. They are not pretrained weights and cannot be trained on a 15GB Tesla T4 with this single-device trainer. The T4 is appropriate for debugging and small experiments. A serious multi-billion-parameter run needs a multi-GPU/distributed implementation (for example FSDP or ZeRO), activation checkpointing, memory-efficient attention, high-throughput local/sharded data, checkpoint storage, and a much larger compute budget. The current trainer is a correctness step toward that infrastructure, not the infrastructure itself.
+
+A frontier-class system also requires substantially larger and carefully curated multilingual/scientific corpora, deduplication and contamination checks, robust tokenizer coverage, large-scale pretraining, supervised instruction tuning, preference optimization, safety work, and broad independent evaluation. Increasing parameter count alone does not create frontier capability.
+
 ## Instruction fine-tuning
 
 Pretraining teaches text continuation; it does not by itself produce a dependable assistant. Prepare a UTF-8 JSONL file with one conversation per line. Each line may use a messages array with system/user/assistant roles, or a prompt and completion pair. The trainer masks user/system tokens and calculates loss on assistant responses only. Use carefully licensed, high-quality, multilingual instruction data, with verified science answers and safety examples.
