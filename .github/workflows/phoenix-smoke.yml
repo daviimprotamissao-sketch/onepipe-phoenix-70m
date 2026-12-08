@@ -19,6 +19,8 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
+    env:
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
