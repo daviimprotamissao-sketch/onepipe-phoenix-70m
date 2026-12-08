@@ -26,8 +26,6 @@ def allowed_license(value):
     normalized = re.sub(r"[^a-z0-9.]+", "-", label).strip("-")
 
     # Exclude restrictive or share-alike variants before checking CC-BY.
-    if re.search(r"(^|-) (nc|nd|sa|gpl)(-|$)", normalized):
-        return False
     if re.search(r"(^|-)(nc|nd|sa|gpl)(-|$)", normalized):
         return False
 
