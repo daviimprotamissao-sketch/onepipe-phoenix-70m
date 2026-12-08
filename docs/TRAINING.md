@@ -57,3 +57,19 @@ total target step, not additional steps.
 - A short CPU smoke test validates execution, not model quality.
 - Phoenix starts with random weights and is not instruction-tuned.
 - Keep corpora, checkpoints, and credentials out of Git.
+
+
+## Validate corpus access
+
+Before a long run, validate that the configured Hugging Face streams return usable
+records from Common Corpus, OSCAR Portuguese, SmolLM Cosmopedia v2, and SmolLM
+FineWeb-Edu-Dedup:
+
+```bash
+python -m scripts.validate_sources
+```
+
+The CI smoke workflow runs this live-data check, then builds the tokenizer and
+executes a two-step CPU optimization run. Its uploaded artifact contains only
+the tokenizer, source-validation report, and model config; large optimizer
+checkpoints remain on the ephemeral runner.
