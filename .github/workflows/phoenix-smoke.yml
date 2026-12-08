@@ -10,6 +10,8 @@ on:
       - "scripts/**"
       - "config/**"
       - "requirements.txt"
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
