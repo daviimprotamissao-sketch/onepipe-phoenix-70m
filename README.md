@@ -40,10 +40,10 @@ For a quick test, add --max-documents 2000 and use --vocab-size 16000.
 A 1.35B model is not practical on GitHub-hosted CPU runners. Use a GPU machine with enough accelerator memory, persistent storage, and checkpoint backups. Example command:
 
 ```bash
-python -m scripts.train --tokenizer artifacts/tokenizer.json --config config/noblim-1.3b.json --source mixed --mix-weights common_corpus=0.7,smollm=0.3 --max-steps 100000 --batch-size 1 --seq-len 2048 --gradient-accumulation-steps 16 --save-every 500
+python -m scripts.train --tokenizer artifacts/tokenizer.json --config config/noblim-1.3b.json --source mixed --mix-weights common_corpus=0.7,smollm=0.3 --max-steps 0 --batch-size 1 --seq-len 2048 --gradient-accumulation-steps 16 --save-every 500
 ```
 
-This is an example starting run, not a promise that 100,000 steps or a frontier-level result is achievable on arbitrary hardware. Training duration, tokens processed, loss curves, and hardware must be recorded.
+With max-steps set to 0, training continues until all selected streaming datasets are exhausted. It may take a very long time. This is not a promise of frontier-level results on arbitrary hardware. Training duration, tokens processed, loss curves, and hardware must be recorded.
 
 ## Instruction fine-tuning
 
