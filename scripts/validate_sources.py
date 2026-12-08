@@ -37,7 +37,7 @@ def main():
 
     Path("artifacts").mkdir(exist_ok=True)
     Path("artifacts/source-validation.json").write_text(
-        json.dumps(report, indent=2) + "\\n",
+        json.dumps(report, indent=2) + "\n",
         encoding="utf-8",
     )
 
