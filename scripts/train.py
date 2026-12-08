@@ -73,7 +73,7 @@ def main():
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
         scaler.step(optimizer); scaler.update()
         if step%10==0: print(json.dumps({"step":step,"loss":round(loss.item(),5)}))
-        if step%args.save_every==0 or step==args.max_steps:
+        if step%args.save_every==0 and step<args.max_steps:
             save_checkpoint(f"{args.output_dir}/phoenix-step-{step}.pt",model,optimizer,step,config)
     final_step=step if "step" in locals() else start_step
     save_checkpoint(f"{args.output_dir}/phoenix-final.pt",model,optimizer,final_step,config)
