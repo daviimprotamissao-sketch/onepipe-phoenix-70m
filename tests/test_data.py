@@ -31,7 +31,8 @@ def test_dataset_defaults_and_supported_configs():
 
     assert set(DATASETS) == {"common_corpus", "smollm"}
     assert set(DEFAULT_CONFIGS) == {"common_corpus", "smollm"}
-    assert SMOLLM_CONFIGS == {"cosmopedia-v2", "fineweb-edu-dedup"}
+    assert SMOLLM_CONFIGS == {"all", "cosmopedia-v2", "fineweb-edu-dedup"}
+    assert DEFAULT_CONFIGS["smollm"] == "all"
 
 
 def test_common_corpus_adapter_filters_license_and_normalizes_language(monkeypatch):
@@ -104,3 +105,19 @@ def test_iter_mixed_texts_uses_each_weighted_source(monkeypatch):
     assert len(samples) == 8
     assert any(sample.startswith("common_corpus") for sample in samples)
     assert any(sample.startswith("smollm") for sample in samples)
+
+
+
+def test_smollm_all_streams_both_text_configs(monkeypatch):
+    import phoenix.data as data
+
+    seen = []
+
+    def fake_load_dataset(dataset, config, **kwargs):
+        seen.append(config)
+        return iter([{"text": f"{config} educational content " * 4}])
+
+    monkeypatch.setattr(data, "load_dataset", fake_load_dataset)
+    samples = list(data.iter_texts(source="smollm", config="all"))
+    assert len(samples) == 2
+    assert seen == ["cosmopedia-v2", "fineweb-edu-dedup"]
