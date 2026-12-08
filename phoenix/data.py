@@ -8,6 +8,7 @@ LANGUAGE_ALIASES = {
     "portuguese": "pt", "english": "en", "spanish": "es", "french": "fr",
     "german": "de", "italian": "it", "polish": "pl", "dutch": "nl",
     "arabic": "ar", "chinese": "zh", "japanese": "ja", "korean": "ko",
+    "por": "pt", "eng": "en", "spa": "es", "fra": "fr", "fre": "fr",
 }
 
 
