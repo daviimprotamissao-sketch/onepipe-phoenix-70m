@@ -6,7 +6,7 @@ import torch
 from torch.utils.data import DataLoader, IterableDataset
 from tokenizers import Tokenizer
 from phoenix.config import PhoenixConfig
-from phoenix.data import DEFAULT_CONFIGS, iter_mixed_texts, iter_texts
+from phoenix.data import DEFAULT_CONFIGS, iter_mixed_texts, iter_texts, parse_mix_weights
 from phoenix.model import PhoenixModel
 
 class PackedTokens(IterableDataset):
@@ -28,9 +28,9 @@ class PackedTokens(IterableDataset):
                 chunk,buffer=buffer[:self.seq_len],buffer[self.seq_len:]
                 yield torch.tensor(chunk,dtype=torch.long)
 
-def save_checkpoint(path,model,optimizer,step,config):
+def save_checkpoint(path,model,optimizer,step,config,training=None):
     Path(path).parent.mkdir(parents=True,exist_ok=True)
-    torch.save({"model":model.state_dict(),"optimizer":optimizer.state_dict(),"step":step,"config":config.__dict__},path)
+    torch.save({"model":model.state_dict(),"optimizer":optimizer.state_dict(),"step":step,"config":config.__dict__,"training":training or {}},path)
 
 def main():
     parser=argparse.ArgumentParser()
@@ -50,6 +50,9 @@ def main():
     parser.add_argument("--resume",default=None)
     parser.add_argument("--seed",type=int,default=42)
     args=parser.parse_args()
+    mix_weights=parse_mix_weights(args.mix_weights) if args.source=="mixed" else None
+    training_metadata={"source":args.source,"dataset_config":args.dataset_config,"mix_weights":mix_weights,"languages":args.languages,"seed":args.seed}
+    print(json.dumps({"training_data":training_metadata}))
     random.seed(args.seed); torch.manual_seed(args.seed)
     if torch.cuda.is_available(): torch.cuda.manual_seed_all(args.seed)
     device=torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -63,7 +66,7 @@ def main():
         checkpoint=torch.load(args.resume,map_location=device)
         model.load_state_dict(checkpoint["model"]); optimizer.load_state_dict(checkpoint["optimizer"])
         start_step=int(checkpoint.get("step",0))
-    dataset=PackedTokens(tokenizer,args.seq_len,args.source,args.dataset_config,args.languages,args.max_documents,args.mix_weights,args.seed)
+    dataset=PackedTokens(tokenizer,args.seq_len,args.source,args.dataset_config,args.languages,args.max_documents,mix_weights or args.mix_weights,args.seed)
     batches=iter(DataLoader(dataset,batch_size=args.batch_size,num_workers=0))
     scaler=torch.amp.GradScaler("cuda",enabled=(device.type=="cuda"))
     model.train()
@@ -80,8 +83,8 @@ def main():
         scaler.step(optimizer); scaler.update()
         if step%10==0: print(json.dumps({"step":step,"loss":round(loss.item(),5)}))
         if step%args.save_every==0 and step<args.max_steps:
-            save_checkpoint(f"{args.output_dir}/phoenix-step-{step}.pt",model,optimizer,step,config)
+            save_checkpoint(f"{args.output_dir}/phoenix-step-{step}.pt",model,optimizer,step,config,training_metadata)
     final_step=step if "step" in locals() else start_step
-    save_checkpoint(f"{args.output_dir}/phoenix-final.pt",model,optimizer,final_step,config)
+    save_checkpoint(f"{args.output_dir}/phoenix-final.pt",model,optimizer,final_step,config,training_metadata)
 
 if __name__=="__main__": main()
