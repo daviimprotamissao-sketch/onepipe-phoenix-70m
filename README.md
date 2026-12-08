@@ -1,22 +1,61 @@
-# Onepipe Phoenix 70M
+# Noblim — Onepipe Phoenix
 
-Private research project for training a decoder-only language model from scratch.
+Research project for a multilingual decoder-only language model trained from public, documented data.
 
-- Model ID target: `noblim/onepipe-phoenix-70m`
-- Initial corpus: PleIAs Common Corpus (streaming; subset and licensing checks required)
-- Architecture target: approximately 70 million parameters
-- Framework: PyTorch
+## Model strategy
 
-## Status
+The old 70M configuration is retained **only for unit tests and cheap CI smoke runs**. It is not the target model.
 
-Repository bootstrap. The model has **not** been trained or validated yet. Training must begin only after the implementation, data pipeline, and tests pass.
+| Profile | Width | Layers | Heads | Context | Vocabulary | Approx. parameters |
+|---|---:|---:|---:|---:|---:|---:|
+| CI / development | 640 | 10 | 10 | 512 | 32k | 70M |
+| Noblim 1.35B | 2048 | 24 | 16 | 2048 | 65,536 | 1.35B |
+| Noblim 2.7B | 2560 | 32 | 20 | 2048 | 65,536 | 2.7B |
 
-## Planned milestones
+The larger profiles are architecture targets, not claims that those models have been trained. The 1.35B profile is the first serious pretraining target; 2.7B is a later scale-up after the data, hardware, and evaluation pipeline are proven.
 
-1. Implement and test the model architecture and parameter count.
-2. Inspect Common Corpus configurations, fields, and licensing metadata; build a conservative streaming loader.
-3. Add tokenizer training, checkpointing, resume support, and validation.
-4. Add reproducible GitHub Actions checks and a Colab-friendly training entry point.
-5. Run a small smoke test before any long training job.
+## Data
 
-Training data and model artifacts are not committed to this repository.
+The current mixture uses:
+- PleIAs Common Corpus (default config), with conservative per-document license filtering.
+- HuggingFaceTB SmolLM-Corpus (Cosmopedia v2 by default; FineWeb-Edu-Dedup is also supported).
+
+Default document sampling is 70% Common Corpus / 30% SmolLM Cosmopedia. This is a document-selection probability, **not** an exact token ratio. The streams are consumed online; omitting the max-documents option means no artificial document cap. A complete pass ends only when the selected streams are exhausted or the requested training steps are reached.
+
+Important: SmolLM's current supported text configurations are predominantly English. The mixture is not automatically balanced across languages, scientific domains, or disciplines. Language/domain sampling and quality audits remain required. Dataset licensing and attribution obligations must be preserved; do not treat "publicly downloadable" as "unrestricted".
+
+## Build tokenizer
+
+For a full streaming pass over the configured mixture:
+
+```bash
+python -m scripts.train_tokenizer --source mixed --mix-weights common_corpus=0.7,smollm=0.3 --vocab-size 65536 --config config/noblim-1.3b.json
+```
+
+For a quick test, add --max-documents 2000 and use --vocab-size 16000.
+
+## Pretrain
+
+A 1.35B model is not practical on GitHub-hosted CPU runners. Use a GPU machine with enough accelerator memory, persistent storage, and checkpoint backups. Example command:
+
+```bash
+python -m scripts.train --tokenizer artifacts/tokenizer.json --config config/noblim-1.3b.json --source mixed --mix-weights common_corpus=0.7,smollm=0.3 --max-steps 100000 --batch-size 1 --seq-len 2048 --gradient-accumulation-steps 16 --save-every 500
+```
+
+This is an example starting run, not a promise that 100,000 steps or a frontier-level result is achievable on arbitrary hardware. Training duration, tokens processed, loss curves, and hardware must be recorded.
+
+## Chat / inference
+
+After a real checkpoint exists:
+
+```bash
+python -m scripts.chat --checkpoint checkpoints/phoenix-final.pt --tokenizer artifacts/tokenizer.json
+```
+
+A pretrained base model is not yet a reliable assistant. It must receive supervised instruction fine-tuning, preference/safety training, and multilingual/scientific evaluations before being presented as a conversational model. The chat script is an inference harness; it does not magically add those capabilities.
+
+## Reality check
+
+No source code or training recipe can copy everything ChatGPT, Claude, or Gemini know. This repository does not have access to their private model weights, hidden training data, or internal knowledge. Public corpora also do not guarantee scientific correctness. Frontier-level capability requires far more compute/data and extensive post-training than this project currently has.
+
+The project will report measured results honestly: parameter count, tokens trained, hardware, training loss, benchmark scores, and known limitations. A successful CI smoke test only proves that code runs.
