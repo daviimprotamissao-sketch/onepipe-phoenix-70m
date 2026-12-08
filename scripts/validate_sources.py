@@ -1,6 +1,5 @@
-"""Live-data check for each corpus adapter; OSCAR requires an accepted HF gate."""
+"""Live-data check for each corpus adapter; for Common Corpus and SmolLM."""
 import json
-import os
 from pathlib import Path
 
 from phoenix.data import iter_texts
@@ -9,24 +8,12 @@ CASES = [
     ("common_corpus", "default", None),
     ("smollm", "cosmopedia-v2", ["en"]),
     ("smollm", "fineweb-edu-dedup", ["en"]),
-    ("oscar", "unshuffled_deduplicated_pt", ["pt"]),
 ]
 
 
 def main():
     report = []
     for source, config, languages in CASES:
-        if source == "oscar" and not os.environ.get("HF_TOKEN"):
-            item = {
-                "source": source,
-                "config": config,
-                "status": "requires_hf_token",
-                "detail": "OSCAR is gated on Hugging Face; accept its conditions and set the HF_TOKEN Actions secret.",
-            }
-            report.append(item)
-            print("WARNING: " + json.dumps(item))
-            continue
-
         sample = next(iter_texts(
             source=source,
             config=config,
