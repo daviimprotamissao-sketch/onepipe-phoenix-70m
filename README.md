@@ -45,7 +45,23 @@ python -m scripts.train --tokenizer artifacts/tokenizer.json --config config/nob
 
 This is an example starting run, not a promise that 100,000 steps or a frontier-level result is achievable on arbitrary hardware. Training duration, tokens processed, loss curves, and hardware must be recorded.
 
-## Instruction fine-tuning\n\nPretraining teaches text continuation; it does not by itself produce a dependable assistant. Prepare a UTF-8 JSONL file with one conversation per line. Each line may use a messages array with system/user/assistant roles, or a prompt and completion pair. The trainer masks user/system tokens and calculates loss on assistant responses only. Use carefully licensed, high-quality, multilingual instruction data, with verified science answers and safety examples.\n\nExample record:\n\n```json\n{\"messages\":[{\"role\":\"user\",\"content\":\"What is Newton's second law?\"},{\"role\":\"assistant\",\"content\":\"The net force equals mass times acceleration: F = ma.\"}]}\n```\n\nRun after pretraining:\n\n```bash\npython -m scripts.finetune --data data/instructions.jsonl --checkpoint checkpoints/phoenix-final.pt --tokenizer artifacts/tokenizer.json --output checkpoints/noblim-instruct.pt\n```\n\n## Chat / inference
+## Instruction fine-tuning
+
+Pretraining teaches text continuation; it does not by itself produce a dependable assistant. Prepare a UTF-8 JSONL file with one conversation per line. Each line may use a messages array with system/user/assistant roles, or a prompt and completion pair. The trainer masks user/system tokens and calculates loss on assistant responses only. Use carefully licensed, high-quality, multilingual instruction data, with verified science answers and safety examples.
+
+Example record:
+
+```json
+{"messages":[{"role":"user","content":"What is Newton's second law?"},{"role":"assistant","content":"The net force equals mass times acceleration: F = ma."}]}
+```
+
+Run after pretraining:
+
+```bash
+python -m scripts.finetune --data data/instructions.jsonl --checkpoint checkpoints/phoenix-final.pt --tokenizer artifacts/tokenizer.json --output checkpoints/noblim-instruct.pt
+```
+
+## Chat / inference
 
 After a real checkpoint exists:
 
