@@ -144,7 +144,7 @@ def main():
         "gradient_accumulation_steps": args.gradient_accumulation_steps,
         "batch_size": args.batch_size, "dtype": args.dtype, "text_file": args.text_file,
         "seq_len": args.seq_len, "learning_rate": args.learning_rate,
-        "validation_text_file": args.validation_text_file,
+        "validation_text_file": args.validation_text_file, "max_documents": args.max_documents,
     }
     print(json.dumps({"training_data": training_metadata}, ensure_ascii=False))
     random.seed(args.seed)
@@ -188,7 +188,7 @@ def main():
         ))
         old_meta = checkpoint.get("training") or {}
         for key in ("source", "dataset_config", "mix_weights", "languages", "seed",
-                    "gradient_accumulation_steps", "batch_size", "text_file"):
+                    "gradient_accumulation_steps", "batch_size", "text_file", "max_documents"):
             if key in old_meta and old_meta[key] != training_metadata.get(key):
                 raise SystemExit(f"Resume setting mismatch for {key}: checkpoint={old_meta[key]!r}, current={training_metadata.get(key)!r}")
         rng = checkpoint.get("rng_state") or {}
