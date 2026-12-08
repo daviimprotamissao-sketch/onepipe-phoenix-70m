@@ -19,8 +19,8 @@ class PackedTokens(IterableDataset):
             ids=self.tokenizer.encode(text).ids
             if eos is not None: ids.append(eos)
             buffer.extend(ids)
-            while len(buffer)>=self.seq_len+1:
-                chunk,buffer=buffer[:self.seq_len+1],buffer[self.seq_len+1:]
+            while len(buffer)>=self.seq_len:
+                chunk,buffer=buffer[:self.seq_len],buffer[self.seq_len:]
                 yield torch.tensor(chunk,dtype=torch.long)
 
 def save_checkpoint(path,model,optimizer,step,config):
