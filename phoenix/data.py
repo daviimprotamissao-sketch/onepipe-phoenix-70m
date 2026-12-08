@@ -22,11 +22,13 @@ def allowed_license(value):
     """
     if not value:
         return False
-    label = re.sub(r"\\s+", " ", str(value).strip().lower())
-    normalized = re.sub(r"[\\s_]+", "-", label).strip("-")
+    label = str(value).strip().lower()
+    normalized = re.sub(r"[^a-z0-9.]+", "-", label).strip("-")
 
     # Exclude restrictive or share-alike variants before checking CC-BY.
-    if re.search(r"(^|[-])(nc|nd|sa|gpl)([-.]|$)", normalized):
+    if re.search(r"(^|-) (nc|nd|sa|gpl)(-|$)", normalized):
+        return False
+    if re.search(r"(^|-)(nc|nd|sa|gpl)(-|$)", normalized):
         return False
 
     if "public domain" in label or "public-domain" in normalized:
