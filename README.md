@@ -18,9 +18,9 @@ The larger profiles are architecture targets, not claims that those models have 
 
 The current mixture uses:
 - PleIAs Common Corpus (default config), with conservative per-document license filtering.
-- HuggingFaceTB SmolLM-Corpus (Cosmopedia v2 by default; FineWeb-Edu-Dedup is also supported).
+- HuggingFaceTB SmolLM-Corpus (all supported text configs: Cosmopedia v2 and FineWeb-Edu-Dedup).
 
-Default document sampling is 70% Common Corpus / 30% SmolLM Cosmopedia. This is a document-selection probability, **not** an exact token ratio. The streams are consumed online; omitting the max-documents option means no artificial document cap. A complete pass ends only when the selected streams are exhausted or the requested training steps are reached.
+Default document sampling is 70% Common Corpus / 30% SmolLM text configurations. This is a document-selection probability, **not** an exact token ratio. The streams are consumed online; omitting the max-documents option means no artificial document cap. A complete pass ends only when the selected streams are exhausted or the requested training steps are reached.
 
 Important: SmolLM's current supported text configurations are predominantly English. The mixture is not automatically balanced across languages, scientific domains, or disciplines. Language/domain sampling and quality audits remain required. Dataset licensing and attribution obligations must be preserved; do not treat "publicly downloadable" as "unrestricted".
 
