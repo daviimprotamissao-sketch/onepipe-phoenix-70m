@@ -26,6 +26,7 @@ def main():
     config=PhoenixConfig(vocab_size=tokenizer.get_vocab_size())
     Path("config").mkdir(exist_ok=True)
     config.save("config/phoenix-70m.json")
-    print(f"Tokenizer saved: {args.output}; vocab_size={config.vocab_size}; source={args.source}; config={args.dataset_config or DEFAULT_CONFIGS.get(args.source, "mixed")}");
+    config_label=args.dataset_config or DEFAULT_CONFIGS.get(args.source,"mixed")
+    print(f"Tokenizer saved: {args.output}; vocab_size={config.vocab_size}; source={args.source}; config={config_label}")
 
 if __name__=="__main__": main()
