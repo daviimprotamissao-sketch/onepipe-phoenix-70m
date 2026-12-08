@@ -27,7 +27,7 @@ attribution in each training manifest.
 ## Weighted multi-corpus training
 
 The default `mixed` source samples documents from two corpora using
-document-level weights: 70% Common Corpus and 30% SmolLM Cosmopedia v2.
+document-level weights: 70% Common Corpus and 30% both supported SmolLM text subsets.
 These are sampling probabilities, not exact token ratios, because document
 lengths differ.
 
