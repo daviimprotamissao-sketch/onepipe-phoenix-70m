@@ -14,7 +14,7 @@ from phoenix.model import PhoenixModel
 
 class PackedTokens(IterableDataset):
     def __init__(self, tokenizer, seq_len, source, dataset_config, languages=None,
-                 max_documents=None, mix_weights=None, seed=42):
+                 max_documents=None, mix_weights=None, seed=42, text_file=None):
         self.tokenizer = tokenizer
         self.seq_len = seq_len
         self.source = source
@@ -23,11 +23,19 @@ class PackedTokens(IterableDataset):
         self.max_documents = max_documents
         self.mix_weights = mix_weights
         self.seed = seed
+        self.text_file = text_file
 
     def __iter__(self):
         buffer = []
         eos = self.tokenizer.token_to_id("[EOS]")
-        if self.source == "mixed":
+        if self.text_file:
+            def file_texts():
+                with Path(self.text_file).open("r", encoding="utf-8") as handle:
+                    for line in handle:
+                        if line.strip():
+                            yield line.strip()
+            texts = file_texts()
+        elif self.source == "mixed":
             texts = iter_mixed_texts(
                 weights=self.mix_weights, languages=self.languages,
                 max_documents=self.max_documents, seed=self.seed,
@@ -75,6 +83,8 @@ def main():
     parser.add_argument("--learning-rate", type=float, default=3e-4)
     parser.add_argument("--save-every", type=int, default=250)
     parser.add_argument("--max-documents", type=int, default=None)
+    parser.add_argument("--text-file", default=None,
+                        help="Optional local UTF-8 text file for offline/smoke training.")
     parser.add_argument("--resume", default=None)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--dtype", choices=["auto", "bf16", "fp16", "fp32"], default="auto")
@@ -90,7 +100,7 @@ def main():
         "source": args.source, "dataset_config": args.dataset_config,
         "mix_weights": mix_weights, "languages": args.languages, "seed": args.seed,
         "gradient_accumulation_steps": args.gradient_accumulation_steps,
-        "dtype": args.dtype,
+        "dtype": args.dtype, "text_file": args.text_file,
     }
     print(json.dumps({"training_data": training_metadata}, ensure_ascii=False))
     random.seed(args.seed)
@@ -120,6 +130,7 @@ def main():
     dataset = PackedTokens(
         tokenizer, config.max_seq_len, args.source, args.dataset_config,
         args.languages, args.max_documents, mix_weights or args.mix_weights, args.seed,
+        args.text_file,
     )
     batches = iter(DataLoader(dataset, batch_size=args.batch_size, num_workers=0))
     use_amp = device.type == "cuda" and args.dtype != "fp32"
