@@ -5,7 +5,6 @@ from datasets import load_dataset
 
 DATASETS = {
     "common_corpus": "PleIAs/common_corpus",
-    "oscar": "oscar-corpus/oscar",
     "smollm": "HuggingFaceTB/smollm-corpus",
 }
 LANGUAGE_ALIASES = {
@@ -17,10 +16,9 @@ LANGUAGE_ALIASES = {
 SMOLLM_CONFIGS = {"cosmopedia-v2", "fineweb-edu-dedup"}
 DEFAULT_CONFIGS = {
     "common_corpus": "default",
-    "oscar": "unshuffled_deduplicated_pt",
     "smollm": "cosmopedia-v2",
 }
-DEFAULT_MIX_WEIGHTS = {"common_corpus": 0.4, "oscar": 0.3, "smollm": 0.3}
+DEFAULT_MIX_WEIGHTS = {"common_corpus": 0.7, "smollm": 0.3}
 
 
 def allowed_license(value):
@@ -62,7 +60,7 @@ def iter_texts(
     require_permissive_license=True,
     min_language_score=0.8,
 ):
-    """Stream normalized text from Common Corpus, OSCAR, or SmolLM."""
+    """Stream normalized text from Common Corpus, SmolLM."""
     if source not in DATASETS:
         raise ValueError(f"Unknown source {source!r}; choose from {sorted(DATASETS)}")
     config = config or DEFAULT_CONFIGS[source]
@@ -71,12 +69,6 @@ def iter_texts(
             f"Unsupported SmolLM config {config!r}; use cosmopedia-v2 or "
             "fineweb-edu-dedup; python-edu needs a separate SWH content fetch."
         )
-    if source == "oscar" and not config.startswith("unshuffled_deduplicated_"):
-        raise ValueError(
-            "OSCAR config must be a deduplicated language config, "
-            "e.g. unshuffled_deduplicated_pt."
-        )
-
     stream = load_dataset(DATASETS[source], config, split=split, streaming=True)
     allowed = {normalize_language(lang) for lang in languages} if languages else None
     yielded = 0
@@ -90,8 +82,6 @@ def iter_texts(
             if require_permissive_license and not allowed_license(row.get("license")):
                 continue
             lang = normalize_language(row.get("language"))
-        elif source == "oscar":
-            lang = config.rsplit("_", 1)[-1]
         elif config == "fineweb-edu-dedup":
             metadata = row.get("metadata") or {}
             try:
@@ -130,7 +120,7 @@ def parse_mix_weights(value=None):
                 weights[source.strip()] = float(weight.strip())
             except ValueError as exc:
                 raise ValueError(
-                    "Mix weights must look like common_corpus=0.4,oscar=0.3,smollm=0.3"
+                    "Mix weights must look like common_corpus=0.7,smollm=0.3"
                 ) from exc
 
     if not weights:
