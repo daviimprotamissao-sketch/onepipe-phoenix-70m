@@ -26,6 +26,13 @@ class PhoenixConfig:
         if not 0.0 <= self.dropout < 1.0:
             raise ValueError("dropout must be in [0, 1)")
 
+    def estimated_parameters(self):
+        # Tied token embedding / LM head, matching PhoenixModel's parameterization.
+        d = self.d_model
+        return self.vocab_size * d + self.n_layers * (
+            4 * d * d + 3 * d * self.ffn_dim + 2 * d
+        ) + d
+
     def save(self, path):
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         Path(path).write_text(json.dumps(asdict(self), indent=2) + "\n")
