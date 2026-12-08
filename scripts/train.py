@@ -6,16 +6,21 @@ import torch
 from torch.utils.data import DataLoader, IterableDataset
 from tokenizers import Tokenizer
 from phoenix.config import PhoenixConfig
-from phoenix.data import DEFAULT_CONFIGS, iter_texts
+from phoenix.data import DEFAULT_CONFIGS, iter_mixed_texts, iter_texts
 from phoenix.model import PhoenixModel
 
 class PackedTokens(IterableDataset):
-    def __init__(self,tokenizer,seq_len,source,dataset_config,languages=None,max_documents=None):
+    def __init__(self,tokenizer,seq_len,source,dataset_config,languages=None,max_documents=None,mix_weights=None,seed=42):
         self.tokenizer=tokenizer; self.seq_len=seq_len; self.source=source
         self.dataset_config=dataset_config; self.languages=languages; self.max_documents=max_documents
+        self.mix_weights=mix_weights; self.seed=seed
     def __iter__(self):
         buffer=[]; eos=self.tokenizer.token_to_id("[EOS]")
-        for text in iter_texts(source=self.source,config=self.dataset_config,languages=self.languages,max_documents=self.max_documents):
+        if self.source == "mixed":
+            texts=iter_mixed_texts(weights=self.mix_weights,languages=self.languages,max_documents=self.max_documents,seed=self.seed)
+        else:
+            texts=iter_texts(source=self.source,config=self.dataset_config,languages=self.languages,max_documents=self.max_documents)
+        for text in texts:
             ids=self.tokenizer.encode(text).ids
             if eos is not None: ids.append(eos)
             buffer.extend(ids)
@@ -32,8 +37,9 @@ def main():
     parser.add_argument("--tokenizer",default="artifacts/tokenizer.json")
     parser.add_argument("--config",default="config/phoenix-70m.json")
     parser.add_argument("--output-dir",default="checkpoints")
-    parser.add_argument("--source",choices=DEFAULT_CONFIGS,default="common_corpus")
+    parser.add_argument("--source",choices=["mixed",*DEFAULT_CONFIGS],default="mixed")
     parser.add_argument("--dataset-config",default=None)
+    parser.add_argument("--mix-weights",default="common_corpus=0.4,oscar=0.3,smollm=0.3")
     parser.add_argument("--languages",nargs="*",default=None)
     parser.add_argument("--max-steps",type=int,default=1000)
     parser.add_argument("--batch-size",type=int,default=4)
@@ -57,7 +63,7 @@ def main():
         checkpoint=torch.load(args.resume,map_location=device)
         model.load_state_dict(checkpoint["model"]); optimizer.load_state_dict(checkpoint["optimizer"])
         start_step=int(checkpoint.get("step",0))
-    dataset=PackedTokens(tokenizer,args.seq_len,args.source,args.dataset_config,args.languages,args.max_documents)
+    dataset=PackedTokens(tokenizer,args.seq_len,args.source,args.dataset_config,args.languages,args.max_documents,args.mix_weights,args.seed)
     batches=iter(DataLoader(dataset,batch_size=args.batch_size,num_workers=0))
     scaler=torch.amp.GradScaler("cuda",enabled=(device.type=="cuda"))
     model.train()
