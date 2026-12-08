@@ -115,7 +115,10 @@ def test_smollm_all_streams_both_text_configs(monkeypatch):
 
     def fake_load_dataset(dataset, config, **kwargs):
         seen.append(config)
-        return iter([{"text": f"{config} educational content " * 4}])
+        row = {"text": f"{config} educational content " * 4}
+        if config == "fineweb-edu-dedup":
+            row["metadata"] = {"language": "en", "language_score": 0.99}
+        return iter([row])
 
     monkeypatch.setattr(data, "load_dataset", fake_load_dataset)
     samples = list(data.iter_texts(source="smollm", config="all"))
