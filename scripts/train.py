@@ -65,10 +65,10 @@ def main():
         try: batch=next(batches).to(device)
         except StopIteration:
             print("Dataset stream ended before max_steps."); break
-        inputs,labels=batch[:,:-1],batch[:,1:]
         optimizer.zero_grad(set_to_none=True)
         with torch.autocast(device_type=device.type,dtype=torch.float16,enabled=(device.type=="cuda")):
-            loss=model(inputs,labels=labels)["loss"]
+            # PhoenixModel performs the next-token shift internally.
+            loss=model(batch,labels=batch)["loss"]
         scaler.scale(loss).backward(); scaler.unscale_(optimizer)
         torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
         scaler.step(optimizer); scaler.update()
