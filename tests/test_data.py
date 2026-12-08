@@ -86,3 +86,34 @@ def test_unsupported_smollm_python_edu_is_explicit(monkeypatch):
 
     with pytest.raises(ValueError, match="SWH content fetch"):
         list(data.iter_texts(source="smollm", config="python-edu"))
+
+
+def test_parse_mix_weights_normalizes_and_validates():
+    from phoenix.data import parse_mix_weights
+
+    assert parse_mix_weights("common_corpus=2,smollm=2") == {
+        "common_corpus": 0.5,
+        "smollm": 0.5,
+    }
+    with pytest.raises(ValueError, match="Unknown mixture sources"):
+        parse_mix_weights("not_a_source=1")
+    with pytest.raises(ValueError, match="positive"):
+        parse_mix_weights("common_corpus=0")
+
+
+def test_iter_mixed_texts_uses_each_weighted_source(monkeypatch):
+    import phoenix.data as data
+
+    def fake_iter_texts(source, **kwargs):
+        for index in range(5):
+            yield f"{source} example {index} " + ("x" * 60)
+
+    monkeypatch.setattr(data, "iter_texts", fake_iter_texts)
+    samples = list(data.iter_mixed_texts(
+        weights={"common_corpus": 0.5, "smollm": 0.5},
+        max_documents=8,
+        seed=7,
+    ))
+    assert len(samples) == 8
+    assert any(sample.startswith("common_corpus") for sample in samples)
+    assert any(sample.startswith("smollm") for sample in samples)
