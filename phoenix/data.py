@@ -3,7 +3,9 @@ from datasets import load_dataset
 
 
 DATASET_ID = "PleIAs/common_corpus"
-DEFAULT_LANGUAGES = ("pt", "en", "es", "fr")
+# Keep the corpus multilingual by default. A language allowlist can be supplied
+# explicitly by callers that need a narrower training subset.
+DEFAULT_LANGUAGES = None
 LANGUAGE_ALIASES = {
     "portuguese": "pt", "english": "en", "spanish": "es", "french": "fr",
     "german": "de", "italian": "it", "polish": "pl", "dutch": "nl",
@@ -15,7 +17,7 @@ LANGUAGE_ALIASES = {
 def allowed_license(value):
     if not value:
         return False
-    label = re.sub(r"\s+", " ", str(value).strip().lower())
+    label = re.sub(r"\\s+", " ", str(value).strip().lower())
     compact = label.replace(" ", "-")
     if re.search(r"(^|[-_ ])(nc|nd)([-_ .]|$)", compact):
         return False
@@ -40,7 +42,7 @@ def normalize_language(value):
 
 def iter_texts(dataset_id=DATASET_ID, split="train", languages=DEFAULT_LANGUAGES,
                max_documents=None, require_permissive_license=True):
-    """Stream text while requiring an explicit permissive license by default."""
+    """Stream licensed text; preserve all languages unless a filter is supplied."""
     stream = load_dataset(dataset_id, split=split, streaming=True)
     allowed = {str(x).lower() for x in languages} if languages else None
     yielded = 0
