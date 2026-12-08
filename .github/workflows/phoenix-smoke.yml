@@ -31,16 +31,17 @@ jobs:
           python -m pip install --upgrade pip
           pip install torch --index-url https://download.pytorch.org/whl/cpu
           pip install datasets tokenizers
-      - name: Verify target parameter count
+      - name: Verify development and Noblim parameter profiles
         run: |
           python - <<'PY'
           from phoenix.config import PhoenixConfig
           from phoenix.model import PhoenixModel
-          config = PhoenixConfig()
-          model = PhoenixModel(config)
-          count = model.parameter_count()
-          print(f"Phoenix target parameters: {count:,}")
-          assert 69_000_000 <= count <= 71_000_000, count
+          dev = PhoenixModel(PhoenixConfig())
+          assert 69_000_000 <= dev.parameter_count() <= 71_000_000
+          large = PhoenixConfig.load("config/noblim-1.3b.json")
+          count = large.estimated_parameters()
+          print(f"Noblim 1.35B target parameters: {count:,}")
+          assert 1_300_000_000 <= count <= 1_400_000_000, count
           PY
       - name: Validate live streaming adapters
         run: python -m scripts.validate_sources
@@ -53,7 +54,7 @@ jobs:
           printf '%s\n' 'Newtonian mechanics describes motion using force, mass, and acceleration. The net force is equal to mass times acceleration.' 'Water is composed of hydrogen and oxygen. Its chemical formula is H2O.' 'A multilingual language model learns statistical patterns from text and must be evaluated on held-out examples.' > artifacts/smoke-training.txt
       - name: Run two-step CPU training smoke test
         run: |
-          python -m scripts.train --tokenizer artifacts/tokenizer.json --max-steps 2 --batch-size 1 --seq-len 64 --source mixed --mix-weights common_corpus=0.5,smollm=0.5 --text-file artifacts/smoke-training.txt --save-every 1000 --output-dir smoke-checkpoints
+          python -m scripts.train --tokenizer artifacts/tokenizer.json --max-steps 2 --batch-size 1 --seq-len 64 --source mixed --mix-weights common_corpus=0.5,smollm=0.5 --config config/phoenix-70m.json --text-file artifacts/smoke-training.txt --save-every 1000 --output-dir smoke-checkpoints
       - name: Verify final smoke checkpoint
         run: test -s smoke-checkpoints/phoenix-final.pt
       - name: Upload compact smoke artifacts
