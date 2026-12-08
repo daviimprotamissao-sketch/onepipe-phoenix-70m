@@ -260,7 +260,7 @@ def main():
         final_step = step
         if step % 10 == 0:
             print(json.dumps({"step": step, "train_loss": round(total_loss, 5),
-                              "learning_rate": lr, "tokens_seen": data_batches_seen * args.batch_size * config.max_seq_len * args.gradient_accumulation_steps}))
+                              "learning_rate": lr, "tokens_seen": data_batches_seen * args.batch_size * config.max_seq_len}))
         if validation_batches is not None and step % args.eval_every == 0:
             val_loss = evaluate(model, validation_batches, device, use_amp, amp_dtype, args.eval_batches)
             print(json.dumps({"step": step, "validation_loss": val_loss}))
