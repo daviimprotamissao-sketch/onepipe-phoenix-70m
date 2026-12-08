@@ -17,7 +17,7 @@ LANGUAGE_ALIASES = {
 def allowed_license(value):
     if not value:
         return False
-    label = re.sub(r"\\s+", " ", str(value).strip().lower())
+    label = re.sub(r"\s+", " ", str(value).strip().lower())
     compact = label.replace(" ", "-")
     if re.search(r"(^|[-_ ])(nc|nd)([-_ .]|$)", compact):
         return False
