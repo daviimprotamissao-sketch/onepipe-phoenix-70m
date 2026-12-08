@@ -76,7 +76,8 @@ def main():
     parser.add_argument("--dataset-config", default=None)
     parser.add_argument("--mix-weights", default="common_corpus=0.7,smollm=0.3")
     parser.add_argument("--languages", nargs="*", default=None)
-    parser.add_argument("--max-steps", type=int, default=1000)
+    parser.add_argument("--max-steps", type=int, default=1000,
+                        help="Optimizer steps; use 0 to train until all selected streams are exhausted.")
     parser.add_argument("--batch-size", type=int, default=1)
     parser.add_argument("--seq-len", type=int, default=None)
     parser.add_argument("--gradient-accumulation-steps", type=int, default=1)
@@ -92,8 +93,8 @@ def main():
 
     if args.gradient_accumulation_steps < 1:
         parser.error("--gradient-accumulation-steps must be >= 1")
-    if args.max_steps < 1 or args.batch_size < 1:
-        parser.error("--max-steps and --batch-size must be >= 1")
+    if args.max_steps < 0 or args.batch_size < 1:
+        parser.error("--max-steps must be >= 0 and --batch-size must be >= 1")
 
     mix_weights = parse_mix_weights(args.mix_weights) if args.source == "mixed" else None
     training_metadata = {
@@ -144,7 +145,8 @@ def main():
     model.train()
     optimizer.zero_grad(set_to_none=True)
     final_step = start_step
-    for step in range(start_step + 1, args.max_steps + 1):
+    step = start_step + 1
+    while args.max_steps == 0 or step <= args.max_steps:
         total_loss = 0.0
         for _ in range(args.gradient_accumulation_steps):
             try:
@@ -166,9 +168,10 @@ def main():
         final_step = step
         if step % 10 == 0:
             print(json.dumps({"step": step, "loss": round(total_loss, 5)}))
-        if step % args.save_every == 0 and step < args.max_steps:
+        if step % args.save_every == 0 and (args.max_steps == 0 or step < args.max_steps):
             save_checkpoint(f"{args.output_dir}/phoenix-step-{step}.pt", model,
                             optimizer, step, config, training_metadata)
+        step += 1
 
     save_checkpoint(f"{args.output_dir}/phoenix-final.pt", model, optimizer,
                     final_step, config, training_metadata)
