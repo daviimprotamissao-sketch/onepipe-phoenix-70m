@@ -15,19 +15,33 @@ LANGUAGE_ALIASES = {
 
 
 def allowed_license(value):
+    """Allow only a conservative set of redistribution-friendly licenses.
+
+    CC-BY-SA is deliberately excluded: it is open, but its share-alike
+    condition is outside this project's initial allowlist.
+    """
     if not value:
         return False
-    label = re.sub(r"\s+", " ", str(value).strip().lower())
-    compact = label.replace(" ", "-")
-    if re.search(r"(^|[-_ ])(nc|nd)([-_ .]|$)", compact):
+    label = re.sub(r"\\s+", " ", str(value).strip().lower())
+    normalized = re.sub(r"[\\s_]+", "-", label).strip("-")
+
+    # Exclude restrictive or share-alike variants before checking CC-BY.
+    if re.search(r"(^|[-])(nc|nd|sa|gpl)([-.]|$)", normalized):
         return False
-    return (
-        "public domain" in label
-        or "cc0" in compact
-        or "cc-by" in compact
-        or "creative commons attribution" in label
-        or label in {"mit", "mit license", "apache-2.0", "apache license 2.0"}
-    )
+
+    if "public domain" in label or "public-domain" in normalized:
+        return True
+    if re.fullmatch(r"cc0(?:-[0-9.]+)?", normalized):
+        return True
+    if re.fullmatch(r"cc-by(?:-[0-9.]+)?", normalized):
+        return True
+    if normalized in {"mit", "mit-license"}:
+        return True
+    if normalized in {
+        "apache-2.0", "apache-license-2.0", "apache-license-version-2.0"
+    }:
+        return True
+    return False
 
 
 def normalize_language(value):
