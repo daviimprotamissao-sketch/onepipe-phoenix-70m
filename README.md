@@ -11,8 +11,9 @@ The old 70M configuration is retained **only for unit tests and cheap CI smoke r
 | CI / development | 640 | 10 | 10 | 512 | 32k | 70M |
 | Noblim 1.35B | 2048 | 24 | 16 | 2048 | 65,536 | 1.35B |
 | Noblim 2.7B | 2560 | 32 | 20 | 2048 | 65,536 | 2.7B |
+| Noblim 6.7B (aspirational) | 4096 | 32 | 32 | 4096 | 65,536 | 6.74B |
 
-The larger profiles are architecture targets, not claims that those models have been trained. The 1.35B profile is the first serious pretraining target; 2.7B is a later scale-up after the data, hardware, and evaluation pipeline are proven.
+The larger profiles are architecture targets, not claims that those models have been trained. The 1.35B profile is the first serious pretraining target; 2.7B is an intermediate scale-up and 6.74B is an aspirational target after the data, hardware, distributed training, and evaluation pipeline are proven. Neither profile is a pretrained model.
 
 ## Data
 
