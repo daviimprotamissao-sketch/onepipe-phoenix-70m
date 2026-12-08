@@ -2,7 +2,7 @@ import argparse
 from pathlib import Path
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 from phoenix.config import PhoenixConfig
-from phoenix.data import DEFAULT_CONFIGS, iter_mixed_texts, iter_texts
+from phoenix.data import DEFAULT_CONFIGS, iter_mixed_texts, iter_texts, parse_mix_weights
 
 def main():
     parser=argparse.ArgumentParser()
@@ -15,6 +15,7 @@ def main():
     parser.add_argument("--max-documents",type=int,default=50000)
     parser.add_argument("--output",default="artifacts/tokenizer.json")
     args=parser.parse_args()
+    mix_weights=parse_mix_weights(args.mix_weights) if args.source=="mixed" else None
     tokenizer=Tokenizer(models.BPE(unk_token="[UNK]"))
     tokenizer.pre_tokenizer=pre_tokenizers.ByteLevel(add_prefix_space=False)
     tokenizer.decoder=decoders.ByteLevel()
@@ -27,6 +28,6 @@ def main():
     Path("config").mkdir(exist_ok=True)
     config.save("config/phoenix-70m.json")
     config_label=args.dataset_config or DEFAULT_CONFIGS.get(args.source,"mixed")
-    print(f"Tokenizer saved: {args.output}; vocab_size={config.vocab_size}; source={args.source}; config={config_label}")
+    print(f"Tokenizer saved: {args.output}; vocab_size={config.vocab_size}; source={args.source}; mix_weights={mix_weights}; config={config_label}")
 
 if __name__=="__main__": main()
