@@ -13,10 +13,11 @@ LANGUAGE_ALIASES = {
     "arabic": "ar", "chinese": "zh", "japanese": "ja", "korean": "ko",
     "por": "pt", "eng": "en", "spa": "es", "fra": "fr", "fre": "fr",
 }
-SMOLLM_CONFIGS = {"cosmopedia-v2", "fineweb-edu-dedup"}
+SMOLLM_TEXT_CONFIGS = ("cosmopedia-v2", "fineweb-edu-dedup")
+SMOLLM_CONFIGS = {*SMOLLM_TEXT_CONFIGS, "all"}
 DEFAULT_CONFIGS = {
     "common_corpus": "default",
-    "smollm": "cosmopedia-v2",
+    "smollm": "all",
 }
 DEFAULT_MIX_WEIGHTS = {"common_corpus": 0.7, "smollm": 0.3}
 
@@ -60,15 +61,33 @@ def iter_texts(
     require_permissive_license=True,
     min_language_score=0.8,
 ):
-    """Stream normalized text from Common Corpus, SmolLM."""
+    """Stream normalized text from Common Corpus or SmolLM-Corpus."""
     if source not in DATASETS:
         raise ValueError(f"Unknown source {source!r}; choose from {sorted(DATASETS)}")
     config = config or DEFAULT_CONFIGS[source]
+
     if source == "smollm" and config not in SMOLLM_CONFIGS:
         raise ValueError(
-            f"Unsupported SmolLM config {config!r}; use cosmopedia-v2 or "
-            "fineweb-edu-dedup; python-edu needs a separate SWH content fetch."
+            f"Unsupported SmolLM config {config!r}; use all, cosmopedia-v2, "
+            "or fineweb-edu-dedup. python-edu needs a separate SWH content fetch."
         )
+
+    if source == "smollm" and config == "all":
+        yielded = 0
+        for subconfig in SMOLLM_TEXT_CONFIGS:
+            remaining = None if max_documents is None else max_documents - yielded
+            if remaining is not None and remaining <= 0:
+                break
+            for text in iter_texts(
+                source="smollm", config=subconfig, split=split,
+                languages=languages, max_documents=remaining,
+                require_permissive_license=require_permissive_license,
+                min_language_score=min_language_score,
+            ):
+                yield text
+                yielded += 1
+        return
+
     stream = load_dataset(DATASETS[source], config, split=split, streaming=True)
     allowed = {normalize_language(lang) for lang in languages} if languages else None
     yielded = 0
@@ -101,7 +120,6 @@ def iter_texts(
         yielded += 1
         if max_documents is not None and yielded >= max_documents:
             break
-
 
 
 def parse_mix_weights(value=None):
@@ -146,11 +164,7 @@ def iter_mixed_texts(
     require_permissive_license=True,
     min_language_score=0.8,
 ):
-    """Interleave streams by document-level sampling weights.
-
-    Weights control the probability of choosing the next document, not exact
-    token percentages; document lengths differ across corpora.
-    """
+    """Interleave corpus streams by document-level sampling weights."""
     normalized = parse_mix_weights(weights)
     configs = configs or {}
     streams = {

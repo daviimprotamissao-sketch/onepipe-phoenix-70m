@@ -1,0 +1,10 @@
+{
+  "vocab_size": 65536,
+  "max_seq_len": 4096,
+  "d_model": 4096,
+  "n_layers": 32,
+  "n_heads": 32,
+  "ffn_dim": 11008,
+  "dropout": 0,
+  "rope_theta": 10000
+}
