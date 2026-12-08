@@ -1,3 +1,4 @@
+import math
 import random
 import re
 from datasets import load_dataset
@@ -137,8 +138,8 @@ def parse_mix_weights(value=None):
     unknown = set(weights) - set(DATASETS)
     if unknown:
         raise ValueError(f"Unknown mixture sources: {sorted(unknown)}")
-    if any(weight < 0 for weight in weights.values()):
-        raise ValueError("Mixture weights cannot be negative")
+    if any(not math.isfinite(weight) or weight < 0 for weight in weights.values()):
+        raise ValueError("Mixture weights must be finite and non-negative")
     total = sum(weights.values())
     if total <= 0:
         raise ValueError("At least one mixture weight must be positive")
