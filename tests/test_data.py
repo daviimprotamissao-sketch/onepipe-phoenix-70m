@@ -99,6 +99,8 @@ def test_parse_mix_weights_normalizes_and_validates():
         parse_mix_weights("not_a_source=1")
     with pytest.raises(ValueError, match="positive"):
         parse_mix_weights("common_corpus=0")
+    with pytest.raises(ValueError, match="finite"):
+        parse_mix_weights("common_corpus=nan")
 
 
 def test_iter_mixed_texts_uses_each_weighted_source(monkeypatch):
