@@ -69,7 +69,7 @@ def save_checkpoint(path, model, optimizer, step, config, training=None):
 def main():
     parser = argparse.ArgumentParser(description="Pretrain Noblim from streaming text corpora.")
     parser.add_argument("--tokenizer", default="artifacts/tokenizer.json")
-    parser.add_argument("--config", default="config/phoenix-70m.json",
+    parser.add_argument("--config", default="config/noblim-1.3b.json",
                         help="Use config/noblim-1.3b.json for the first large-scale target.")
     parser.add_argument("--output-dir", default="checkpoints")
     parser.add_argument("--source", choices=["mixed", *DEFAULT_CONFIGS], default="mixed")
