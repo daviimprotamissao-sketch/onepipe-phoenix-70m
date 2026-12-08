@@ -29,8 +29,8 @@ def test_language_normalization():
 def test_dataset_defaults_and_supported_configs():
     from phoenix.data import DEFAULT_CONFIGS, DATASETS, SMOLLM_CONFIGS
 
-    assert set(DATASETS) == {"common_corpus", "oscar", "smollm"}
-    assert DEFAULT_CONFIGS["oscar"] == "unshuffled_deduplicated_pt"
+    assert set(DATASETS) == {"common_corpus", "smollm"}
+    assert set(DEFAULT_CONFIGS) == {"common_corpus", "smollm"}
     assert SMOLLM_CONFIGS == {"cosmopedia-v2", "fineweb-edu-dedup"}
 
 
@@ -44,21 +44,6 @@ def test_common_corpus_adapter_filters_license_and_normalizes_language(monkeypat
     ]
     monkeypatch.setattr(data, "load_dataset", lambda *a, **k: iter(rows))
     assert list(data.iter_texts(source="common_corpus", languages=["Portuguese"])) == ["A" * 60]
-
-
-def test_oscar_adapter_uses_language_config(monkeypatch):
-    import phoenix.data as data
-
-    rows = [{"text": "Texto em português " * 4}, {"text": "Outro texto " * 5}]
-    calls = []
-    def fake_load(*args, **kwargs):
-        calls.append((args, kwargs))
-        return iter(rows)
-    monkeypatch.setattr(data, "load_dataset", fake_load)
-    result = list(data.iter_texts(source="oscar", config="unshuffled_deduplicated_pt", languages=["por"]))
-    assert result == [row["text"].strip() for row in rows]
-    assert calls[0][0][:2] == ("oscar-corpus/oscar", "unshuffled_deduplicated_pt")
-    assert calls[0][1]["streaming"] is True
 
 
 def test_smollm_cosmopedia_adapter(monkeypatch):

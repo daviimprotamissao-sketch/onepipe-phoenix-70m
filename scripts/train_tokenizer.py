@@ -8,7 +8,7 @@ def main():
     parser=argparse.ArgumentParser()
     parser.add_argument("--source",choices=["mixed",*DEFAULT_CONFIGS],default="mixed")
     parser.add_argument("--dataset-config",default=None)
-    parser.add_argument("--mix-weights",default="common_corpus=0.4,oscar=0.3,smollm=0.3")
+    parser.add_argument("--mix-weights",default="common_corpus=0.7,smollm=0.3")
     parser.add_argument("--seed",type=int,default=42)
     parser.add_argument("--languages",nargs="*",default=None)
     parser.add_argument("--vocab-size",type=int,default=32000)

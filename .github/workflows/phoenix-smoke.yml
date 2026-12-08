@@ -19,8 +19,6 @@ permissions:
 jobs:
   smoke:
     runs-on: ubuntu-latest
-    env:
-      HF_TOKEN: ${{ secrets.HF_TOKEN }}
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
@@ -44,11 +42,11 @@ jobs:
           print(f"Phoenix target parameters: {count:,}")
           assert 69_000_000 <= count <= 71_000_000, count
           PY
-      - name: Validate live streaming adapters for all corpora
+      - name: Validate live streaming adapters
         run: python -m scripts.validate_sources
-      - name: Build tokenizer from Common Corpus + SmolLM mix
+      - name: Build tokenizer from Common Corpus + SmolLM 70/30 mix
         run: |
-          python -m scripts.train_tokenizer --source mixed --mix-weights common_corpus=0.5,smollm=0.5 --vocab-size 32000 --max-documents 1000 --output artifacts/tokenizer.json
+          python -m scripts.train_tokenizer --source mixed --mix-weights common_corpus=0.7,smollm=0.3 --vocab-size 32000 --max-documents 1000 --output artifacts/tokenizer.json
       - name: Run two-step CPU training smoke test
         run: |
           python -m scripts.train --tokenizer artifacts/tokenizer.json --max-steps 2 --batch-size 1 --seq-len 64 --source mixed --mix-weights common_corpus=0.5,smollm=0.5 --save-every 1000 --max-documents 1000 --output-dir smoke-checkpoints

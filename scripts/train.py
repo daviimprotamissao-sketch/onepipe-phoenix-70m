@@ -39,7 +39,7 @@ def main():
     parser.add_argument("--output-dir",default="checkpoints")
     parser.add_argument("--source",choices=["mixed",*DEFAULT_CONFIGS],default="mixed")
     parser.add_argument("--dataset-config",default=None)
-    parser.add_argument("--mix-weights",default="common_corpus=0.4,oscar=0.3,smollm=0.3")
+    parser.add_argument("--mix-weights",default="common_corpus=0.7,smollm=0.3")
     parser.add_argument("--languages",nargs="*",default=None)
     parser.add_argument("--max-steps",type=int,default=1000)
     parser.add_argument("--batch-size",type=int,default=4)
